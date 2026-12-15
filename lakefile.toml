@@ -1,0 +1,15 @@
+name = "ChavanRigidity"
+version = "0.1.0"
+defaultTargets = ["ChavanRigidity"]
+
+[leanOptions]
+pp.unicode.fun = true
+autoImplicit = false
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "81afe3a0946c01d15986110352287a067ed4f2e4"
+
+[[lean_lib]]
+name = "ChavanRigidity"

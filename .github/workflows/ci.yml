@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build and verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Installs Lean, downloads the Mathlib cache and runs `lake build`.
+      - name: Build
+        uses: leanprover/lean-action@v1
+
+      # Every main result may depend only on Lean's three standard axioms (no `sorry`).
+      - name: Axiom audit
+        shell: bash
+        run: |
+          lake env lean AxiomCheck.lean | tee axioms.txt
+          test -s axioms.txt
+          if grep -v "depends on axioms: \[propext, Classical.choice, Quot.sound\]" axioms.txt; then
+            echo "::error::A main result depends on an unexpected axiom (see the lines above)."
+            exit 1
+          fi
+
+      # Re-check every compiled declaration of this project with Lean's kernel.
+      - name: Kernel replay (leanchecker)
+        shell: bash
+        env:
+          LEAN_NUM_THREADS: "1"
+        run: |
+          for m in Basic Lemma5 Lemma6 Faces Rado InvariantMetrics MainTheorem; do
+            echo "replaying ChavanRigidity.$m"
+            lake env leanchecker "ChavanRigidity.$m"
+          done
